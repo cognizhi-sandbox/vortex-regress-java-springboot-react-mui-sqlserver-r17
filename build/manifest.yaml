@@ -1,0 +1,94 @@
+schemaVersion: 1
+program:
+  key: time-entries
+  title: "Time entries"
+  source: authored
+  generator: vortex-authored-spec
+  sourceRef: vortex/authored/991e0e7c
+capabilities:
+  - slug: record-entry
+    title: "Record a time entry"
+    order: 1
+    dependsOn: []
+    priority: 0
+    change:
+      dir: openspec/changes/sx-record-entry
+      specCapabilities:
+        - record-entry
+    canvas:
+      problem: "People need to record the hours they worked on a date, with a short note, through one form that checks its input in the browser and on the server."
+      solution: "A record form with Date, Hours and Note fields and a Save button; a server endpoint that validates and stores entries in SQL Server, with the note tidied by the database, notifies the Notification service (notification.v1), answers within one second, and reports health, a Prometheus counter and a log line per save. Every user signs in through Microsoft Entra ID as an Admin or a Reader."
+      userStories:
+        - "As a Reader or Admin, I want to record the hours I worked on a date with a note, so that my time is kept."
+        - "As a user, I want the form to reject invalid hours and future dates before sending, so that I fix mistakes quickly."
+        - "As an operator, I want health, a saved-entries metric and a log line per save, so that I can watch the application."
+      acceptanceCriteria:
+        - "Accessible record form — Keyboard use: Date, Hours, Note and Save each take focus in turn and each has a label"
+        - "Entry storage — Entry kept: a stored entry carries its user, date, hours and tidied note"
+        - "Entry storage — No deletion: no way to delete an entry exists and the entry remains"
+        - "Record form and save — Reader records an entry: the entry is stored for that user"
+        - "Browser validation — Invalid hours: an error is shown and no request is sent"
+        - "Browser validation — Future date: an error is shown and no request is sent"
+        - "Note tidying in the database — Note tidied: the stored note is 'met the team' for the input '  met   the  team '"
+        - "Notification on save — Notification sent: the application sends POST /v1/notifications as the contract describes"
+        - "Save latency — Timely answer: the answer arrives within one second"
+        - "Health, metric and log — Observability after a save: health is up, the saved-entries counter has risen by one, and one log line records the save"
+        - "Server validation — Direct request with bad hours: the request is refused with a problem-details error"
+        - "Locked week refusal — Admin adds to a locked week: the save is refused and nothing is stored"
+        - "Sign-in and roles — Anonymous request: the answer is 401"
+        - "Sign-in and roles — No role: a user holding neither Admin nor Reader is refused"
+      outOfScope:
+        - "Reviewing entries, the chart, week locking and holidays (the next feature)"
+        - "Deleting entries"
+        - "Managing users"
+      risksAssumptions: []
+      techStack: []
+      affectedCode: []
+    evidence:
+      irRefs: [IV-418575c7-1fc7d9eb-001, IV-418575c7-8680e129-001, IV-418575c7-9c06de53-001, IV-418575c7-9c06de53-002, IV-418575c7-9c06de53-003, IV-418575c7-9c06de53-004, IV-418575c7-9c06de53-005, IV-418575c7-9c06de53-006, IV-418575c7-ca248a73-001, IV-418575c7-ca248a73-002, IV-418575c7-f447d1c0-001]
+      reviewedBy: null
+      reviewedAt: null
+  - slug: review-entries
+    title: "Review entries"
+    order: 2
+    dependsOn:
+      - record-entry
+    priority: 0
+    change:
+      dir: openspec/changes/sx-review-entries
+      specCapabilities:
+        - review-entries
+    canvas:
+      problem: "Once people can record time entries, they need to look back at them; an Admin also needs to review everyone's entries and lock a week so that no entry dated in it can be added or changed."
+      solution: "A review screen with a sortable table of the user's own entries, newest first, and a chart of total hours per day read from a database view, with public holidays marked from the Holidays service (holidays.v3). An Everyone's entries control for Admins only, and an Admin week lock done by a stored procedure that writes the locked-weeks table."
+      userStories:
+        - "As a user, I want to see my own entries newest first in a sortable table, so that I can look back at my time."
+        - "As a user, I want a chart of total hours per day with public holidays marked, so that I see my time against my country's holidays."
+        - "As an Admin, I want to switch the table to everyone's entries, so that I can review the whole team."
+        - "As an Admin, I want to lock a week, so that no entry dated in it can be added or changed."
+      acceptanceCriteria:
+        - "Keyboard operation and labels — Keyboard use: the table, chart and Everyone's entries control can each be reached and operated, and each has a label"
+        - "Own entries table — Default order: only that user's entries are listed, the newest date first"
+        - "Own entries table — Sorting: the rows are reordered by hours"
+        - "Daily hours chart — Chart totals: the chart shows 7 hours for a day with entries of 3 and 4 hours, as given by the database view"
+        - "Public holidays on the chart — Holiday marked: that day is marked as a public holiday"
+        - "Public holidays on the chart — Holidays unavailable: the chart shows the daily totals without holiday marks and the page does not fail"
+        - "Everyone's entries control — Admin switches: the table lists the entries of all users"
+        - "Everyone's entries control — Reader not offered: no Everyone's entries control is present"
+        - "Admin week lock — Admin locks a week: the application calls the stored procedure and the week is recorded as locked"
+        - "Admin week lock — Reader tries to lock: the server refuses the request and no week is locked"
+        - "View and locked-week table — Objects exist: the daily-hours view and the locked-weeks table are present"
+        - "Reader sees own entries only — Reader asks for everyone: the server refuses the request and returns no other user's entries"
+        - "Locked week blocks changes — Add in a locked week: the server refuses it and no entry is stored"
+        - "Locked week blocks changes — Change in a locked week: the server refuses the change and the entry is unchanged"
+      outOfScope:
+        - "Recording entries (the previous feature)"
+        - "Deleting entries"
+        - "Managing users"
+      risksAssumptions: []
+      techStack: []
+      affectedCode: []
+    evidence:
+      irRefs: [IV-418575c7-1fc7d9eb-002, IV-418575c7-265e186f-001, IV-418575c7-265e186f-002, IV-418575c7-265e186f-003, IV-418575c7-265e186f-004, IV-418575c7-265e186f-005, IV-418575c7-8680e129-002, IV-418575c7-ca248a73-003, IV-418575c7-d24b318e-001]
+      reviewedBy: null
+      reviewedAt: null
